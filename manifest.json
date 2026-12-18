@@ -1,0 +1,24 @@
+{
+  "name": "Everest Appliances - Pricing & Dealer Portal",
+  "short_name": "Everest Portal",
+  "description": "Everest Appliances Pricing & Dealer Portal",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "OSIA%20Technologies%20Logo.jpeg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "OSIA%20Technologies%20Logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
