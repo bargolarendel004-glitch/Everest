@@ -198,6 +198,7 @@
       var REFRESH_MIN  = 900;     // pull-to-refresh
       var NO_BRIDGE_MS = 6500;    // kung walang "ready" signal (wala pang bridge snippet sa Apps Script)
       var MAX_MS       = 15000;   // safety
+      var APP_URL      = frame.getAttribute('src');   // para sa reload ng portal
 
       function showLoader(min, maxMs) {
         gen++;
@@ -240,6 +241,12 @@
 
         if (d.type === 'ready') {
           hideLoader();                       // tapos na ang app, wala nang puting screen
+        } else if (d.type === 'reload') {
+          // Pull to refresh mula sa portal: ang wrapper ang magre-reload ng buong iframe
+          try { e.source.postMessage({ source: 'everest-bridge', type: 'reload-ack' }, e.origin); } catch (err) {}
+          showLoader(REFRESH_MIN, 20000);
+          frame.src = 'about:blank';
+          setTimeout(function () { frame.src = APP_URL; }, 80);
         } else if (d.type === 'refresh') {
           if (hidden) showLoader(REFRESH_MIN, 10000);   // takpan muna ng creator animation habang nagre-reload
         }
