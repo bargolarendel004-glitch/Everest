@@ -188,23 +188,61 @@
     (function () {
       var loader = document.getElementById('loader');
       var frame  = document.getElementById('app');
-      var MIN_MS = 1800;      // pinakamaikling oras na makikita ang animation
-      var MAX_MS = 12000;     // safety: itago pa rin kahit hindi mag-fire ang load event
-      var start  = Date.now();
-      var done   = false;
+      var gen = 0, hidden = false, shownAt = Date.now(), minMs = 1800;
+      var loadTimer, maxTimer;
 
-      function hideLoader() {
-        if (done) return;
-        done = true;
-        loader.classList.add('hide');
-        setTimeout(function () { loader.style.display = 'none'; }, 800);
+      var FIRST_MIN    = 1800;    // pinakamaikling oras na makikita ang animation (unang bukas)
+      var REFRESH_MIN  = 900;     // pull-to-refresh
+      var NO_BRIDGE_MS = 6500;    // kung walang "ready" signal (wala pang bridge snippet sa Apps Script)
+      var MAX_MS       = 15000;   // safety
+
+      function showLoader(min, maxMs) {
+        gen++;
+        hidden = false;
+        minMs = min;
+        shownAt = Date.now();
+        clearTimeout(loadTimer);
+        clearTimeout(maxTimer);
+        loader.style.display = 'flex';
+        void loader.offsetWidth;            // i-restart ang animation
+        loader.classList.remove('hide');
+        maxTimer = setTimeout(hideLoader, maxMs || MAX_MS);
       }
 
+      function hideLoader() {
+        if (hidden) return;
+        hidden = true;
+        clearTimeout(loadTimer);
+        clearTimeout(maxTimer);
+        var g = gen;
+        var wait = Math.max(0, minMs - (Date.now() - shownAt));
+        setTimeout(function () {
+          if (g !== gen) return;
+          loader.classList.add('hide');
+          setTimeout(function () { if (g === gen) loader.style.display = 'none'; }, 700);
+        }, wait);
+      }
+
+      // Fallback: kung hindi dumating ang "ready" signal mula sa app
       frame.addEventListener('load', function () {
-        var wait = Math.max(0, MIN_MS - (Date.now() - start));
-        setTimeout(hideLoader, wait);
+        clearTimeout(loadTimer);
+        loadTimer = setTimeout(hideLoader, NO_BRIDGE_MS);
       });
-      setTimeout(hideLoader, MAX_MS);
+
+      // Mga mensahe mula sa Apps Script app (bridge snippet)
+      window.addEventListener('message', function (e) {
+        if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/i.test(e.origin)) return;
+        var d = e.data;
+        if (!d || d.source !== 'everest-bridge') return;
+
+        if (d.type === 'ready') {
+          hideLoader();                       // tapos na ang app, wala nang puting screen
+        } else if (d.type === 'refresh') {
+          if (hidden) showLoader(REFRESH_MIN, 10000);   // takpan muna ng creator animation habang nagre-reload
+        }
+      });
+
+      showLoader(FIRST_MIN);
     })();
   </script>
 
